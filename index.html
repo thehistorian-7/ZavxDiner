@@ -932,14 +932,16 @@
         const isReady = b.state === 'ready';
         const isBurnt = b.state === 'burnt';
         const barColor = isBurnt ? 'bg-rose-500' : isReady ? 'bg-emerald-400' : 'bg-amber-400';
+        const barWidth = isReady ? Math.max(0, 100 - b.progress) : Math.min(100, b.progress);
+        const secsLeft = isReady ? Math.max(0, 4 * (1 - b.progress / 100)).toFixed(1) : '0.0';
         const statusLabel = isBurnt
           ? '🔥 BURNT — Click to Trash'
           : isReady
-          ? '✅ READY — Click to Tray!'
+          ? `✅ READY — Grab in ${secsLeft}s!`
           : `Cooking... ${Math.floor(b.progress)}%`;
 
         return `
-          <button type="button" onclick="clickBurner(${b.id})" class="p-3 rounded-2xl text-left transition active:scale-95 cursor-pointer border ${
+          <button type="button" data-burner-id="${b.id}" class="p-3 rounded-2xl text-left transition active:scale-95 cursor-pointer border ${
             isBurnt
               ? 'bg-rose-950/55 border-rose-400/60'
               : isReady
@@ -951,9 +953,9 @@
               <span class="text-[10px] font-bold text-purple-300">#${b.id + 1}</span>
             </div>
             <div class="w-full h-2 rounded-full bg-black/60 overflow-hidden mb-1.5">
-              <div class="h-full ${barColor} transition-all duration-150" style="width: ${Math.min(100, b.progress)}%"></div>
+              <div data-burner-bar="${b.id}" class="h-full ${barColor} transition-all duration-150" style="width: ${barWidth}%"></div>
             </div>
-            <div class="text-[11px] font-extrabold ${
+            <div data-burner-status="${b.id}" class="text-[11px] font-extrabold ${
               isBurnt ? 'text-rose-300' : isReady ? 'text-emerald-300' : 'text-amber-200'
             }">${statusLabel}</div>
           </button>
@@ -961,28 +963,27 @@
       }).join('');
     }
 
-    function renderTray() {
-      const trayList = document.getElementById('trayItems');
-      const estEl = document.getElementById('trayEstValue');
-      if (trayList) {
-        if (runtime.tray.length === 0) {
-          trayList.innerHTML = `<span class="text-xs text-purple-300/60 italic">Tray empty — click menu items or ready burners to load.</span>`;
-        } else {
-          trayList.innerHTML = runtime.tray.map((itemId, idx) => {
-            const m = MENU_ITEMS.find(x => x.id === itemId);
-            if (!m) return '';
-            return `
-              <button type="button" onclick="removeTrayItem(${idx})" title="Remove item" class="px-2.5 py-1.5 rounded-xl bg-purple-950/90 hover:bg-rose-950/70 border border-purple-400/40 hover:border-rose-400/60 text-xs font-bold text-white flex items-center gap-1.5 transition cursor-pointer">
-                <span>${m.emoji}</span>
-                <span>${m.name}</span>
-                <span class="text-rose-300 text-[10px]">✕</span>
-              </button>
-            `;
-          }).join('');
+    function updateBurnerProgressBars() {
+      const activeCount = getActiveBurnerCount();
+      for (let i = 0; i < activeCount; i++) {
+        const b = runtime.burners[i];
+        if (!b || b.state === 'empty') continue;
+        const bar = document.querySelector(`[data-burner-bar="${b.id}"]`);
+        const statusEl = document.querySelector(`[data-burner-status="${b.id}"]`);
+        const isReady = b.state === 'ready';
+        const isBurnt = b.state === 'burnt';
+        if (bar) {
+          const barWidth = isReady ? Math.max(0, 100 - b.progress) : Math.min(100, b.progress);
+          bar.style.width = `${barWidth}%`;
         }
-      }
-      if (estEl) {
-        estEl.textContent = `$${evaluateTray().estValue.toFixed(2)}`;
+        if (statusEl) {
+          const secsLeft = isReady ? Math.max(0, 4 * (1 - b.progress / 100)).toFixed(1) : '0.0';
+          statusEl.textContent = isBurnt
+            ? '🔥 BURNT — Click to Trash'
+            : isReady
+            ? `✅ READY — Grab in ${secsLeft}s!`
+            : `Cooking... ${Math.floor(b.progress)}%`;
+        }
       }
     }
 
@@ -1213,37 +1214,37 @@
 
     function resetSaveData() {
       save = defaultSave();
-      persistSave();
-      runtime.shiftTimeLeft = runtime.shiftDuration;
-      runtime.shiftServed = 0;
-      runtime.shiftEarned = 0;
-      runtime.customers = [];
-      runtime.tray = [];
-      updateDifficultyButtons();
-      updateTopHud();
-      renderBurners();
-      renderTray();
-      renderUpgrades();
-      spawnCustomer();
-      showToast('🔄 Save data reset to Day 1 (Easy).', 'text-cyan-300');
-    }
-
-    let lastFrameTime = 0;
-
-    function gameLoop(timestamp) {
-      if (!lastFrameTime) lastFrameTime = timestamp;
-      const rawDt = (timestamp - lastFrameTime) / 1000;
-      lastFrameTime = timestamp;
-      const dt = Math.max(0, Math.min(rawDt, 0.05));
-
-      if (!runtime.shiftPaused) {
-        runtime.shiftTimeLeft = Math.max(0, runtime.shiftTimeLeft - dt);
-        updateTopHud();
-
-        if (runtime.shiftTimeLeft <= 0) {
-          openDaySummaryModal();
-          requestAnimationFrame(gameLoop);
-          return;
+        let burnersStateChanged = false;
+        let burnersProgressChanged = false;
+        const cookMult = 1 + (save.upgrades.burnerSpeed - 1) * 0.22;
+        const burnGrace = 4.0;
+        for (const b of runtime.burners) {
+          if (b.state === 'cooking' && b.item) {
+            const itemObj = MENU_ITEMS.find(m => m.id === b.item);
+            const cookDuration = Math.max(1.4, (itemObj ? itemObj.cookTime : 3.2) / cookMult);
+            b.progress += (dt / cookDuration) * 100;
+            burnersProgressChanged = true;
+            if (b.progress >= 100) {
+              b.progress = 0;
+              b.state = 'ready';
+              burnersStateChanged = true;
+              playTone(660, 'triangle', 0.12, 0.06, 880);
+            }
+          } else if (b.state === 'ready') {
+            b.progress += (dt / burnGrace) * 100;
+            burnersProgressChanged = true;
+            if (b.progress >= 100) {
+              b.progress = 100;
+              b.state = 'burnt';
+              burnersStateChanged = true;
+              playTone(140, 'sawtooth', 0.16, 0.07);
+            }
+          }
+        }
+        if (burnersStateChanged) {
+          renderBurners();
+        } else if (burnersProgressChanged) {
+          updateBurnerProgressBars();
         }
 
         const diff = DIFFICULTIES[save.difficulty] || DIFFICULTIES.easy;
@@ -1256,7 +1257,7 @@
 
         let burnersChanged = false;
         const cookMult = 1 + (save.upgrades.burnerSpeed - 1) * 0.22;
-        const burnGrace = diff.burnGrace;
+        const burnGrace = 4.0;
         for (const b of runtime.burners) {
           if (b.state === 'cooking' && b.item) {
             const itemObj = MENU_ITEMS.find(m => m.id === b.item);
@@ -1264,7 +1265,7 @@
             b.progress += (dt / cookDuration) * 100;
             burnersChanged = true;
             if (b.progress >= 100) {
-              b.progress = 100;
+              b.progress = 0;
               b.state = 'ready';
               playTone(660, 'triangle', 0.12, 0.06, 880);
             }
@@ -1306,6 +1307,18 @@
     }
 
     window.onload = function () {
+      const burnerGridEl = document.getElementById('burnerGrid');
+      if (burnerGridEl) {
+        burnerGridEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-burner-id]');
+          if (btn) {
+            e.preventDefault();
+            e.stopPropagation();
+            clickBurner(Number(btn.getAttribute('data-burner-id')));
+          }
+        });
+      }
+
       const customerListEl = document.getElementById('customerList');
       if (customerListEl) {
         customerListEl.addEventListener('click', (e) => {
