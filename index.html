@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zavx Midnight Diner — Restaurant &amp; Cooking Sim</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-midnight: #06020d;
+      --bg-card: rgba(18, 7, 38, 0.84);
+      --neon-purple: #a855f7;
+      --neon-fuchsia: #e879f9;
+      --neon-cyan: #22d3ee;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-midnight);
+      color: #f5f3ff;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Animated Midnight Grid & Neon Glows */
+    .midnight-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(168, 85, 247, 0.24), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(34, 211, 238, 0.16), transparent 40%),
+        radial-gradient(circle at 50% 95%, rgba(232, 121, 249, 0.18), transparent 48%),
+        linear-gradient(180deg, #06020d 0%, #0c041b 55%, #06020d 100%);
+    }
+
+    .midnight-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(168, 85, 247, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(168, 85, 247, 0.08) 1px, transparent 1px);
+      background-size: 36px 36px;
+      animation: gridDrift 18s linear infinite;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.15));
+    }
+
+    @keyframes gridDrift {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(36px, 36px); }
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(64px);
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 9s ease-in-out infinite;
+    }
+
+    .orb-1 {
+      width: 260px;
+      height: 260px;
+      background: rgba(168, 85, 247, 0.24);
+      top: 8%;
+      left: -5%;
+    }
+
+    .orb-2 {
+      width: 240px;
+      height: 240px;
+      background: rgba(34, 211, 238, 0.16);
+      bottom: 10%;
+      right: -4%;
+      animation-delay: -4s;
+    }
+
+    @keyframes floatOrb {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-22px) scale(1.06); }
+    }
+
+    .panel-glass {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      box-shadow:
+        0 0 0 1px rgba(168, 85, 247, 0.24),
+        0 18px 45px -15px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .neon-title {
+      text-shadow: 0 0 18px rgba(192, 132, 252, 0.55), 0 0 36px rgba(34, 211, 238, 0.25);
+    }
+
+    @keyframes flamePulse {
+      0%, 100% { transform: scale(1) rotate(-2deg); filter: drop-shadow(0 0 8px rgba(251, 146, 60, 0.7)); }
+      50% { transform: scale(1.14) rotate(3deg); filter: drop-shadow(0 0 14px rgba(244, 114, 182, 0.85)); }
+    }
+
+    .flame-anim {
+      display: inline-block;
+      animation: flamePulse 0.85s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .customer-enter {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes floatScore {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+      100% { opacity: 0; transform: translate(-50%, -56px) scale(1.12); }
+    }
+
+    .floating-popup {
+      position: fixed;
+      z-index: 70;
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 900;
+      font-size: 1rem;
+      text-shadow: 0 0 14px rgba(16, 185, 129, 0.8);
+      animation: floatScore 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .marquee-track {
+      display: flex;
+      gap: 1.5rem;
+      width: max-content;
+      animation: marqueeScroll 24s linear infinite;
+    }
+
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+  </style>
+</head>
+<body class="selection:bg-fuchsia-500 selection:text-white">
+  <!-- Midnight Animated Backdrop -->
+  <div class="midnight-bg"></div>
+  <div class="midnight-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-2xl panel-glass border border-purple-400/50 text-xs sm:text-sm font-extrabold shadow-2xl"></div>
+
+  <!-- Main App Wrapper -->
+  <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-5">
+    <!-- Top Header & Controls Bar -->
+    <header class="panel-glass rounded-3xl p-3.5 sm:p-4 mb-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center justify-between lg:justify-start gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-600 via-fuchsia-600 to-cyan-500 flex items-center justify-center text-2xl shadow-[0_0_24px_rgba(168,85,247,0.55)]">
+            🌙
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-2xl font-black tracking-tight uppercase text-white neon-title">
+                Zavx Midnight Diner
+              </h1>
+              <span class="hidden sm:inline-block text-[10px] font-mono-tech font-bold px-2 py-0.5 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200">
+                AFTER HOURS
+              </span>
+            </div>
+            <p class="text-[11px] text-purple-300/80">
+              Cook hot dishes, pour chill drinks &amp; desserts, and serve midnight regulars!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats & Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <!-- Difficulty Selector (Default: Easy) -->
+        <div class="flex items-center bg-[#090314] p-1 rounded-xl border border-purple-500/35" role="group" aria-label="Difficulty">
+          <button id="diff-easy" type="button" onclick="setDifficulty('easy')" class="px-2.5 py-1 rounded-lg text-[11px] font-black uppercase transition cursor-pointer">Easy</button>
+          <button id="diff-medium" type="button" onclick="setDifficulty('medium')" class="px-2.5 py-1 rounded-lg text-[11px] font-black uppercase transition cursor-pointer">Med</button>
+          <button id="diff-hard" type="button" onclick="setDifficulty('hard')" class="px-2.5 py-1 rounded-lg text-[11px] font-black uppercase transition cursor-pointer">Hard</button>
+        </div>
+
+        <!-- Cash -->
+        <div class="px-3 py-1.5 rounded-xl bg-[#0b0419] border border-emerald-400/35 flex items-center gap-1.5">
+          <span class="text-[10px] uppercase font-bold text-emerald-300/80">Cash</span>
+          <span id="hudCash" class="text-sm font-mono-tech font-black text-emerald-300">$35.00</span>
+        </div>
+
+        <!-- Day & Timer -->
+        <div class="px-3 py-1.5 rounded-xl bg-[#0b0419] border border-purple-400/35 flex items-center gap-2">
+          <span id="hudDay" class="text-xs font-mono-tech font-black text-fuchsia-300">DAY 1</span>
+          <span class="text-purple-500/50">|</span>
+          <span id="hudTimer" class="text-sm font-mono-tech font-black text-cyan-300">1:30</span>
+        </div>
+
+        <!-- Rating -->
+        <div class="px-2.5 py-1.5 rounded-xl bg-[#0b0419] border border-amber-400/35">
+          <span id="hudRep" class="text-xs font-mono-tech font-black text-amber-300">4.8 ⭐</span>
+        </div>
+
+        <!-- Anytime Tutorial Button -->
+        <button type="button" onclick="openTutorialModal()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-500/25 to-purple-600/30 hover:from-cyan-500/40 hover:to-purple-600/50 border border-cyan-400/50 text-xs font-black uppercase text-cyan-200 transition active:scale-95 cursor-pointer">
+          📖 Tutorial
+        </button>
+
+        <!-- Menu Book Button -->
+        <button type="button" onclick="openRecipeModal()" class="px-3 py-2 rounded-xl bg-purple-950/80 hover:bg-purple-900 border border-purple-400/40 text-xs font-black uppercase text-purple-100 transition active:scale-95 cursor-pointer">
+          📋 10-Item Menu
+        </button>
+
+        <!-- Upgrades Button -->
+        <button type="button" onclick="openUpgradeModal()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 text-xs font-black uppercase text-white shadow-[0_0_16px_rgba(168,85,247,0.45)] transition active:scale-95 cursor-pointer">
+          ⚡ Upgrades
+        </button>
+
+        <!-- Sound Toggle -->
+        <button id="soundBtn" type="button" onclick="toggleSound()" class="px-2.5 py-2 rounded-xl bg-[#0b0419] hover:bg-purple-950 border border-purple-500/35 text-xs font-bold text-purple-200 transition cursor-pointer">
+          🔊 Sound: ON
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Midnight Vibe Strip -->
+    <div class="panel-glass rounded-2xl py-2 px-3 mb-4 overflow-hidden border border-fuchsia-500/25">
+      <div class="marquee-track text-[11px] font-bold text-purple-200/90">
+        <span>🌌 MIDNIGHT RADIO: "Lo-Fi Neon Beats" Live</span>
+        <span>•</span>
+        <span>🍔 4 Premade (∞) Ready Items</span>
+        <span>•</span>
+        <span>🔥 3 Stove Dishes — Don't Burn Them!</span>
+        <span>•</span>
+        <span>🍨 1 Strawberry Ice Cream &amp; 🥤 2 Chilled Drinks</span>
+        <span>•</span>
+        <span>🌌 MIDNIGHT RADIO: "Lo-Fi Neon Beats" Live</span>
+        <span>•</span>
+        <span>🍔 4 Premade (∞) Ready Items</span>
+        <span>•</span>
+        <span>🔥 3 Stove Dishes — Don't Burn Them!</span>
+        <span>•</span>
+        <span>🍨 1 Strawberry Ice Cream &amp; 🥤 2 Chilled Drinks</span>
+      </div>
+    </div>
+
+    <!-- Main 12-Column Diner Workspace -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Left Column (7 cols): Stove Burners, Serving Tray & 10-Item Menu -->
+      <section class="lg:col-span-7 space-y-4">
+        <!-- Hot Stove Burners -->
+        <div class="panel-glass rounded-3xl p-4 border border-amber-400/25">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-lg flame-anim">🔥</span>
+              <h2 class="text-sm sm:text-base font-black uppercase tracking-wide text-white">
+                Midnight Stove Burners
+              </h2>
+            </div>
+            <span class="text-[11px] text-amber-200/80 font-semibold">
+              Click 🔥 Cook item → wait for 100% → click burner to tray
+            </span>
+          </div>
+          <div id="burnerGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- Active Serving Tray -->
+        <div class="panel-glass rounded-3xl p-4 border border-cyan-400/30">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">🍽️</span>
+              <h2 class="text-sm sm:text-base font-black uppercase tracking-wide text-white">
+                Serving Tray
+              </h2>
+              <span class="text-[11px] font-mono-tech px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-300">
+                Est: <strong id="trayEstValue">$0.00</strong>
+              </span>
+            </div>
+            <button type="button" onclick="clearTray()" class="px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-400/40 text-[11px] font-black uppercase text-rose-200 transition active:scale-95 cursor-pointer">
+              Clear Tray
+            </button>
+          </div>
+          <div id="trayItems" class="min-h-[46px] p-2.5 rounded-2xl bg-[#090315]/90 border border-purple-500/25 flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <!-- 10-Item Diner Menu -->
+        <div class="panel-glass rounded-3xl p-4 border border-purple-400/30">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-black uppercase tracking-wide text-white">
+                10-Item Diner Menu
+              </h2>
+              <p class="text-[11px] text-purple-300/75">
+                4 Premade (∞) • 3 Cooked (🔥) • 1 Dessert (🍨) • 2 Drinks (🥤)
+              </p>
+            </div>
+            <button type="button" onclick="openTutorialModal()" class="text-[11px] font-extrabold text-cyan-300 hover:text-cyan-200 underline cursor-pointer">
+              Need help? Open Tutorial
+            </button>
+          </div>
+          <div id="menuGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
+        </div>
+      </section>
+
+      <!-- Right Column (5 cols): Customer Booths & Serve Controls -->
+      <section class="lg:col-span-5">
+        <div class="panel-glass rounded-3xl p-4 border border-fuchsia-400/30 h-full flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">🛎️</span>
+              <h2 class="text-sm sm:text-base font-black uppercase tracking-wide text-white">
+                Midnight Guests
+              </h2>
+            </div>
+            <span class="text-[11px] font-bold text-fuchsia-300">
+              Match tray &amp; hit Serve!
+            </span>
+          </div>
+
+          <div id="customerList" class="space-y-3 flex-1"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- TUTORIAL MODAL (Available Anytime) -->
+  <div id="tutorialModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-glass rounded-3xl max-w-xl w-full p-5 sm:p-6 border border-cyan-400/45 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black uppercase text-white neon-title">📖 How to Play Zavx Midnight Diner</h2>
+          <p class="text-xs text-purple-300/80">Shift pauses automatically while reading — open anytime.</p>
+        </div>
+        <button type="button" onclick="closeTutorialModal()" class="w-8 h-8 rounded-xl bg-purple-950 hover:bg-purple-900 text-purple-200 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-2.5 text-xs text-purple-100/90">
+        <div class="p-3 rounded-2xl bg-[#0d061c] border border-purple-500/30">
+          <div class="font-black text-cyan-300 uppercase mb-1">1. 10-Item Menu &amp; 3 Difficulties</div>
+          <p>Guests only order real items from our 10-item menu: <strong>4 Premade (∞)</strong> items, <strong>3 Cooked (🔥)</strong> stove dishes, <strong>1 Dessert (🍨)</strong>, and <strong>2 Drinks (🥤)</strong>. The game defaults to <strong>Easy</strong>; switch to <strong>Med</strong> or <strong>Hard</strong> in the top bar anytime.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-[#0d061c] border border-purple-500/30">
+          <div class="font-black text-amber-300 uppercase mb-1">2. Cook Stove Items vs. Grab Ready Items</div>
+          <p>Clicking a <strong>🔥 Cook</strong> item puts it on a stove burner. Once it hits <strong>100% READY</strong>, click the burner to move it to your tray before it burns! Premade (∞), Dessert, and Drink items go straight onto your tray with one click.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-[#0d061c] border border-purple-500/30">
+          <div class="font-black text-emerald-300 uppercase mb-1">3. Serve Customers Before Patience Runs Out</div>
+          <p>Load the exact items shown on a guest's ticket onto your <strong>Serving Tray</strong>, then click <strong>✨ Serve Now!</strong> (or <strong>Serve Tray</strong>) on their card to earn cash, tips, and reputation.</p>
+        </div>
+      </div>
+
+      <div class="mt-5 pt-3 border-t border-purple-500/25 flex justify-end">
+        <button type="button" onclick="closeTutorialModal()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 text-xs font-black uppercase text-white shadow-lg cursor-pointer">
+          Got It — Resume Shift
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPGRADE SHOP MODAL -->
+  <div id="upgradeModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-glass rounded-3xl max-w-xl w-full p-5 sm:p-6 border border-purple-400/45 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black uppercase text-white neon-title">⚡ Restaurant Upgrades &amp; Management</h2>
+          <p class="text-xs text-purple-300/75">Invest shift earnings to cook faster and earn bigger tips.</p>
+        </div>
+        <button type="button" onclick="closeUpgradeModal()" class="w-8 h-8 rounded-xl bg-purple-950 hover:bg-purple-900 text-purple-200 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div id="upgradeGrid" class="space-y-2.5"></div>
+
+      <div class="mt-5 pt-3 border-t border-purple-500/25 flex items-center justify-between">
+        <button type="button" onclick="resetSaveData()" class="text-[11px] text-rose-300/80 hover:text-rose-200 underline cursor-pointer">
+          Reset Save Data
+        </button>
+        <button type="button" onclick="closeUpgradeModal()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 text-xs font-black uppercase text-white cursor-pointer">
+          Back to Kitchen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL 10-ITEM MENU MODAL -->
+  <div id="recipeModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-glass rounded-3xl max-w-2xl w-full p-5 sm:p-6 border border-cyan-400/45 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black uppercase text-white neon-title">📋 Full 10-Item Diner Menu</h2>
+          <p class="text-xs text-purple-300/75">4 Premade (∞) • 3 Cooked (Stove) • 1 Dessert • 2 Drinks</p>
+        </div>
+        <button type="button" onclick="closeRecipeModal()" class="w-8 h-8 rounded-xl bg-purple-950 hover:bg-purple-900 text-purple-200 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div id="recipeBookList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+      <div class="mt-5 pt-3 border-t border-purple-500/25 flex justify-end">
+        <button type="button" onclick="closeRecipeModal()" class="px-5 py-2 rounded-xl bg-purple-700 hover:bg-purple-600 text-xs font-black uppercase text-white cursor-pointer">
+          Close Menu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- END OF SHIFT SUMMARY MODAL -->
+  <div id="daySummaryModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-glass rounded-3xl max-w-md w-full p-6 border border-emerald-400/45 text-center">
+      <div class="text-4xl mb-2">🌙✨</div>
+      <h2 id="summaryTitle" class="text-xl font-black uppercase text-white neon-title mb-1">DAY 1 COMPLETE!</h2>
+      <p class="text-xs text-purple-300/80 mb-4">Midnight shift closed. Here is your diner report:</p>
+
+      <div class="grid grid-cols-3 gap-2 mb-5">
+        <div class="p-3 rounded-2xl bg-[#0d061c] border border-purple-500/30">
+          <div class="text-[10px] uppercase text-purple-300/70 font-bold">Served</div>
+          <div id="sumServed" class="text-lg font-mono-tech font-black text-cyan-300">0</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-[#0d061c] border border-purple-500/30">
+          <div class="text-[10px] uppercase text-purple-300/70 font-bold">Earned</div>
+          <div id="sumEarned" class="text-lg font-mono-tech font-black text-emerald-300">$0.00</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-[#0d061c] border border-purple-500/30">
+          <div class="text-[10px] uppercase text-purple-300/70 font-bold">Rating</div>
+          <div id="sumRep" class="text-lg font-mono-tech font-black text-amber-300">4.8 ⭐</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+        <button type="button" onclick="closeSummaryAndUpgrade()" class="px-4 py-2.5 rounded-xl bg-[#1c0e36] hover:bg-[#2a1550] border border-purple-400/40 text-xs font-black uppercase text-purple-100 cursor-pointer">
+          ⚡ Visit Upgrades
+        </button>
+        <button type="button" onclick="startNextDay()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-400 text-xs font-black uppercase text-slate-950 shadow-lg cursor-pointer">
+          Start Next Day ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * ZAVX MIDNIGHT DINER — COMPLETE GAME ENGINE
+     * ============================================================================
+     */
+
+    const STORAGE_KEY = 'zavx_midnight_diner_save_v2';
+
+    // Exact 10-Item Menu: 4 Premade (Infinite Stack), 3 Cooked (Stove), 1 Dessert, 2 Drinks
+    const MENU_ITEMS = [
+      // 4 Premade Infinite-Stack Items
+      { id: 'premade_burger', name: 'Classic Smash Burger', emoji: '🍔', group: 'premade', tag: '∞ Premade', price: 6.5, cookTime: 0 },
+      { id: 'premade_wrap', name: 'Crispy Chicken Wrap', emoji: '🌯', group: 'premade', tag: '∞ Premade', price: 6.0, cookTime: 0 },
+      { id: 'premade_fries', name: 'Loaded Purple Fries', emoji: '🍟', group: 'premade', tag: '∞ Premade', price: 4.5, cookTime: 0 },
+      { id: 'premade_toast', name: 'Garlic Herb Toast', emoji: '🍞', group: 'premade', tag: '∞ Premade', price: 4.0, cookTime: 0 },
+
+      // 3 Cooked Items (Stove)
+      { id: 'cook_noodles', name: 'Midnight Ramen Noodles', emoji: '🍜', group: 'cooked', tag: '🔥 Cook', price: 9.5, cookTime: 3.0 },
+      { id: 'cook_soup', name: 'Velvet Tomato Soup', emoji: '🍲', group: 'cooked', tag: '🔥 Cook', price: 8.5, cookTime: 2.8 },
+      { id: 'cook_steak', name: 'Seared Steak Bites', emoji: '🥩', group: 'cooked', tag: '🔥 Cook', price: 11.5, cookTime: 3.5 },
+
+      // 1 Dessert
+      { id: 'dessert_strawberry', name: 'Strawberry Ice Cream', emoji: '🍨', group: 'dessert', tag: '🍨 Dessert', price: 6.0, cookTime: 0 },
+
+      // 2 Drinks
+      { id: 'drink_lemonade', name: 'Zavx Sparkling Lemonade', emoji: '🍋', group: 'drink', tag: '🥤 Drink', price: 4.5, cookTime: 0 },
+      { id: 'drink_slushie', name: 'Neon Berry Slushie', emoji: '🍧', group: 'drink', tag: '🥤 Drink', price: 5.5, cookTime: 0 }
+    ];
+
+    const DIFFICULTIES = {
+      easy: {
+        id: 'easy',
+        label: 'Easy',
+        maxCustomers: 3,
+        spawnInterval: 6.2,
+        patienceBase: 48,
+        burnGrace: 11.0,
+        payoutMult: 1.0
+      },
+      medium: {
+        id: 'medium',
+        label: 'Medium',
+        maxCustomers: 4,
+        spawnInterval: 4.6,
+        patienceBase: 35,
+        burnGrace: 7.5,
+        payoutMult: 1.25
+      },
+      hard: {
+        id: 'hard',
+        label: 'Hard',
+        maxCustomers: 5,
+        spawnInterval: 3.4,
+        patienceBase: 26,
+        burnGrace: 5.0,
+        payoutMult: 1.6
+      }
+    };
+
+    const UPGRADE_DEFS = [
+      { key: 'burnerSpeed', name: 'Turbo Induction Burners', desc: 'Cooks stove dishes faster per level.', baseCost: 25, stepCost: 20, maxLevel: 6, icon: '🔥' },
+      { key: 'tipBoost', name: 'VIP Neon Ambience', desc: 'Increases payout & tip value across all orders.', baseCost: 30, stepCost: 25, maxLevel: 6, icon: '💎' },
+      { key: 'patienceBoost', name: 'Cozy Lo-Fi Booths', desc: 'Customers wait longer before losing patience.', baseCost: 25, stepCost: 20, maxLevel: 6, icon: '💜' },
+      { key: 'extraBurner', name: '3rd Stove Burner Slot', desc: 'Unlocks Burner #3 for multi-cooking.', baseCost: 45, stepCost: 0, maxLevel: 2, icon: '🍳' }
+    ];
+
+    const CUSTOMER_AVATARS = [
+      { name: 'Nova', emoji: '🎧', vibe: 'Night Owl' },
+      { name: 'Kai', emoji: '🛹', vibe: 'Skater' },
+      { name: 'Mina', emoji: '🎨', vibe: 'Sketcher' },
+      { name: 'Leo', emoji: '🎮', vibe: 'Speedrunner' },
+      { name: 'Zara', emoji: '🌙', vibe: 'Stargazer' },
+      { name: 'Devon', emoji: '📚', vibe: 'Late Study' }
+    ];
+
+    function defaultSave() {
+      return {
+        cash: 35.0,
+        day: 1,
+        totalServed: 0,
+        reputation: 4.8,
+        difficulty: 'easy',
+        upgrades: {
+          burnerSpeed: 1,
+          tipBoost: 1,
+          patienceBoost: 1,
+          extraBurner: 1
+        }
+      };
+    }
+
+    let save = loadSave();
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultSave();
+        const parsed = JSON.parse(raw);
+        const base = defaultSave();
+        return {
+          ...base,
+          ...parsed,
+          difficulty: DIFFICULTIES[parsed.difficulty] ? parsed.difficulty : 'easy',
+          upgrades: { ...base.upgrades, ...(parsed.upgrades || {}) }
+        };
+      } catch (err) {
+        return defaultSave();
+      }
+    }
+
+    function persistSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+      } catch (err) {
+        // Ignore storage errors
+      }
+    }
+
+    const runtime = {
+      soundOn: true,
+      audioCtx: null,
+      nextCustomerId: 1,
+      shiftDuration: 90,
+      shiftTimeLeft: 90,
+      shiftPaused: false,
+      shiftServed: 0,
+      shiftEarned: 0,
+      spawnTimer: 1.0,
+      customers: [],
+      tray: [],
+      burners: [
+        { id: 0, item: null, progress: 0, state: 'empty' },
+        { id: 1, item: null, progress: 0, state: 'empty' },
+        { id: 2, item: null, progress: 0, state: 'empty' }
+      ]
+    };
+
+    function playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.06, endFreq = null) {
+      if (!runtime.soundOn) return;
+      try {
+        if (!runtime.audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          runtime.audioCtx = new AudioCtx();
+        }
+        if (runtime.audioCtx.state === 'suspended') {
+          runtime.audioCtx.resume();
+        }
+        const ctx = runtime.audioCtx;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        if (endFreq) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), ctx.currentTime + duration);
+        }
+        gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (err) {
+        // Ignore audio errors
+      }
+    }
+
+    function toggleSound() {
+      runtime.soundOn = !runtime.soundOn;
+      const btn = document.getElementById('soundBtn');
+      if (btn) btn.textContent = runtime.soundOn ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+      if (runtime.soundOn) playTone(580, 'sine', 0.1, 0.05);
+    }
+
+    let toastTimeout = null;
+    function showToast(msg, colorClass = 'text-cyan-200') {
+      const toast = document.getElementById('toastBox');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-2xl panel-glass border border-purple-400/50 text-xs sm:text-sm font-extrabold shadow-2xl transition-all ${colorClass}`;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
+
+    function spawnFloatingPopup(text, x, y, color = '#34d399') {
+      const el = document.createElement('div');
+      el.className = 'floating-popup';
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.color = color;
+      el.textContent = text;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 950);
+    }
+
+    function setDifficulty(diffKey) {
+      if (!DIFFICULTIES[diffKey]) return;
+      save.difficulty = diffKey;
+      persistSave();
+      updateDifficultyButtons();
+      playTone(480, 'triangle', 0.1, 0.05, 620);
+      showToast(`Difficulty: ${DIFFICULTIES[diffKey].label}`, 'text-purple-200');
+    }
+
+    function updateDifficultyButtons() {
+      ['easy', 'medium', 'hard'].forEach(k => {
+        const el = document.getElementById(`diff-${k}`);
+        if (!el) return;
+        const active = save.difficulty === k;
+        el.className = `px-2.5 py-1 rounded-lg text-[11px] font-black uppercase transition cursor-pointer ${
+          active
+            ? 'bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white shadow'
+            : 'text-purple-300/70 hover:text-white'
+        }`;
+      });
+    }
+
+    function getActiveBurnerCount() {
+      return save.upgrades.extraBurner >= 2 ? 3 : 2;
+    }
+
+    function updateTopHud() {
+      const cashEl = document.getElementById('hudCash');
+      const dayEl = document.getElementById('hudDay');
+      const timerEl = document.getElementById('hudTimer');
+      const repEl = document.getElementById('hudRep');
+
+      if (cashEl) cashEl.textContent = `$${save.cash.toFixed(2)}`;
+      if (dayEl) dayEl.textContent = `DAY ${save.day}`;
+      if (repEl) repEl.textContent = `${save.reputation.toFixed(1)} ⭐`;
+
+      if (timerEl) {
+        const secs = Math.ceil(runtime.shiftTimeLeft);
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        timerEl.textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+        timerEl.className = `text-base sm:text-lg font-mono-tech font-black ${
+          secs <= 15 ? 'text-rose-400 animate-pulse' : 'text-cyan-300'
+        }`;
+      }
+    }
+
+    function generateOrderFromMenu() {
+      const count = Math.random() < 0.55 ? 1 : 2;
+      const pool = [...MENU_ITEMS];
+      const items = [];
+      for (let i = 0; i < count && pool.length > 0; i++) {
+        const idx = Math.floor(Math.random() * pool.length);
+        items.push(pool[idx].id);
+        pool.splice(idx, 1);
+      }
+      const titles = items.map(id => MENU_ITEMS.find(m => m.id === id)?.name || id);
+      return { items, title: titles.join(' + ') };
+    }
+
+    function spawnCustomer() {
+      const diff = DIFFICULTIES[save.difficulty] || DIFFICULTIES.easy;
+      const avatar = CUSTOMER_AVATARS[Math.floor(Math.random() * CUSTOMER_AVATARS.length)];
+      const order = generateOrderFromMenu();
+      const basePatience = diff.patienceBase + (save.upgrades.patienceBoost - 1) * 7 - Math.min(8, (save.day - 1) * 1.2);
+      const maxPatience = Math.max(20, basePatience);
+
+      runtime.customers.push({
+        id: runtime.nextCustomerId++,
+        avatar,
+        order,
+        patience: maxPatience,
+        maxPatience
+      });
+      playTone(520, 'sine', 0.12, 0.05, 660);
+      renderCustomers();
+    }
+
+    function selectMenuItem(itemId) {
+      const item = MENU_ITEMS.find(m => m.id === itemId);
+      if (!item) return;
+
+      if (item.group === 'cooked') {
+        const activeCount = getActiveBurnerCount();
+        const emptyBurner = runtime.burners.slice(0, activeCount).find(b => b.state === 'empty');
+        if (!emptyBurner) {
+          showToast('🔥 All stove burners are busy! Collect ready dishes or clear burnt ones.', 'text-amber-300');
+          playTone(170, 'sawtooth', 0.14, 0.07);
+          return;
+        }
+        emptyBurner.item = item.id;
+        emptyBurner.progress = 0;
+        emptyBurner.state = 'cooking';
+        playTone(340, 'triangle', 0.1, 0.05, 440);
+        showToast(`🔥 Cooking ${item.name} on Burner #${emptyBurner.id + 1}`, 'text-amber-200');
+        renderBurners();
+        return;
+      }
+
+      if (runtime.tray.length >= 6) {
+        showToast('🍽️ Tray is full (max 6 items)! Serve a customer or clear tray.', 'text-amber-300');
+        return;
+      }
+      runtime.tray.push(item.id);
+      playTone(580, 'sine', 0.08, 0.05, 720);
+      renderTray();
+      renderCustomers();
+    }
+
+    function clickBurner(burnerId) {
+      const burner = runtime.burners.find(b => b.id === burnerId);
+      if (!burner || burner.state === 'empty') return;
+
+      if (burner.state === 'cooking') {
+        showToast('⏳ Still cooking! Wait until 100% READY.', 'text-purple-200');
+        return;
+      }
+
+      if (burner.state === 'burnt') {
+        burner.item = null;
+        burner.progress = 0;
+        burner.state = 'empty';
+        playTone(150, 'sawtooth', 0.12, 0.06);
+        showToast('🗑️ Cleared burnt dish.', 'text-rose-300');
+        renderBurners();
+        return;
+      }
+
+      if (burner.state === 'ready') {
+        if (runtime.tray.length >= 6) {
+          showToast('🍽️ Tray is full! Serve a customer first.', 'text-amber-300');
+          return;
+        }
+        runtime.tray.push(burner.item);
+        burner.item = null;
+        burner.progress = 0;
+        burner.state = 'empty';
+        playTone(660, 'sine', 0.1, 0.06, 880);
+        renderBurners();
+        renderTray();
+        renderCustomers();
+      }
+    }
+
+    function removeTrayItem(index) {
+      if (index < 0 || index >= runtime.tray.length) return;
+      runtime.tray.splice(index, 1);
+      playTone(320, 'sine', 0.08, 0.04, 240);
+      renderTray();
+      renderCustomers();
+    }
+
+    function clearTray() {
+      if (runtime.tray.length === 0) return;
+      runtime.tray = [];
+      playTone(260, 'sine', 0.1, 0.05, 190);
+      renderTray();
+      renderCustomers();
+    }
+
+    function arraysMatchMultiset(a, b) {
+      if (a.length !== b.length) return false;
+      const sortA = [...a].sort();
+      const sortB = [...b].sort();
+      for (let i = 0; i < sortA.length; i++) {
+        if (sortA[i] !== sortB[i]) return false;
+      }
+      return true;
+    }
+
+    function evaluateTray() {
+      const diff = DIFFICULTIES[save.difficulty] || DIFFICULTIES.easy;
+      const tipMult = 1 + (save.upgrades.tipBoost - 1) * 0.2;
+      let baseSum = 0;
+      for (const id of runtime.tray) {
+        const m = MENU_ITEMS.find(x => x.id === id);
+        if (m) baseSum += m.price;
+      }
+      return { estValue: +(baseSum * diff.payoutMult * tipMult).toFixed(2) };
+    }
+
+    function serveCustomer(customerId, sourceBtn = null) {
+      const idNum = Number(customerId);
+      const idx = runtime.customers.findIndex(c => c.id === idNum);
+      if (idx === -1) return;
+
+      if (runtime.tray.length === 0) {
+        showToast('🍽️ Click menu items or ready burners to load your tray first!', 'text-amber-300');
+        playTone(180, 'sawtooth', 0.15, 0.08);
+        return;
+      }
+
+      const customer = runtime.customers[idx];
+      const matched = arraysMatchMultiset(runtime.tray, customer.order.items);
+
+      if (!matched) {
+        showToast(`❌ Wrong order for ${customer.avatar.name}! Needs: ${customer.order.title}`, 'text-rose-300');
+        playTone(160, 'sawtooth', 0.22, 0.09, 110);
+        return;
+      }
+
+      const evaluation = evaluateTray();
+      const patienceRatio = customer.patience / customer.maxPatience;
+      const tipBonus = patienceRatio > 0.55 ? 4.0 : patienceRatio > 0.25 ? 2.0 : 0.5;
+      const totalEarned = +(evaluation.estValue + tipBonus).toFixed(2);
+
+      save.cash = +(save.cash + totalEarned).toFixed(2);
+      save.totalServed += 1;
+      save.reputation = Math.min(5.0, +(save.reputation + 0.05).toFixed(2));
+      runtime.shiftServed += 1;
+      runtime.shiftEarned = +(runtime.shiftEarned + totalEarned).toFixed(2);
+
+      runtime.customers.splice(idx, 1);
+      runtime.tray = [];
+
+      if (sourceBtn) {
+        const rect = sourceBtn.getBoundingClientRect();
+        spawnFloatingPopup(`+$${totalEarned.toFixed(2)}`, rect.left + rect.width / 2, rect.top);
+      }
+
+      playTone(523.25, 'sine', 0.12, 0.09, 783.99);
+      setTimeout(() => playTone(1046.5, 'triangle', 0.18, 0.08), 90);
+      showToast(`✨ Served ${customer.avatar.name} (+$${totalEarned.toFixed(2)})`, 'text-emerald-300');
+
+      persistSave();
+      updateTopHud();
+      renderTray();
+      renderCustomers();
+
+      if (runtime.customers.length === 0) {
+        runtime.spawnTimer = 1.0;
+      }
+    }
+
+    function renderMenuGrid() {
+      const grid = document.getElementById('menuGrid');
+      if (!grid) return;
+
+      grid.innerHTML = MENU_ITEMS.map(item => {
+        const badgeClass =
+          item.group === 'cooked'
+            ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+            : item.group === 'premade'
+            ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40'
+            : item.group === 'dessert'
+            ? 'bg-pink-500/20 text-pink-300 border-pink-400/40'
+            : 'bg-purple-500/20 text-purple-200 border-purple-400/40';
+
+        return `
+          <button type="button" onclick="selectMenuItem('${item.id}')" class="text-left p-2.5 rounded-2xl bg-[#0c041a]/90 hover:bg-[#1b0b38] border border-purple-500/30 hover:border-fuchsia-400/70 transition active:scale-95 flex flex-col justify-between gap-1.5 cursor-pointer">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xl">${item.emoji}</span>
+              <span class="text-[9px] font-bold px-1.5 py-0.5 rounded border ${badgeClass}">${item.tag}</span>
+            </div>
+            <div>
+              <div class="text-xs font-extrabold text-white leading-tight">${item.name}</div>
+              <div class="text-[11px] font-mono-tech text-emerald-300 font-bold">$${item.price.toFixed(2)}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderBurners() {
+      const container = document.getElementById('burnerGrid');
+      if (!container) return;
+      const activeCount = getActiveBurnerCount();
+      const visibleBurners = runtime.burners.slice(0, activeCount);
+
+      container.className = `grid gap-2.5 ${activeCount === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'}`;
+      container.innerHTML = visibleBurners.map(b => {
+        const item = b.item ? MENU_ITEMS.find(m => m.id === b.item) : null;
+        if (b.state === 'empty' || !item) {
+          return `
+            <div class="p-3 rounded-2xl bg-[#0a0317]/80 border border-dashed border-purple-500/30 flex flex-col items-center justify-center min-h-[92px] text-center">
+              <span class="text-xs font-bold text-purple-300/65">Burner #${b.id + 1} — Open</span>
+              <span class="text-[11px] text-purple-400/50">Click a 🔥 Cook item to start</span>
+            </div>
+          `;
+        }
+
+        const isReady = b.state === 'ready';
+        const isBurnt = b.state === 'burnt';
+        const barColor = isBurnt ? 'bg-rose-500' : isReady ? 'bg-emerald-400' : 'bg-amber-400';
+        const statusLabel = isBurnt
+          ? '🔥 BURNT — Click to Trash'
+          : isReady
+          ? '✅ READY — Click to Tray!'
+          : `Cooking... ${Math.floor(b.progress)}%`;
+
+        return `
+          <button type="button" onclick="clickBurner(${b.id})" class="p-3 rounded-2xl text-left transition active:scale-95 cursor-pointer border ${
+            isBurnt
+              ? 'bg-rose-950/55 border-rose-400/60'
+              : isReady
+              ? 'bg-emerald-950/50 border-emerald-400 shadow-[0_0_18px_rgba(16,185,129,0.28)]'
+              : 'bg-[#120826] border-amber-400/50'
+          }">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-black text-white">${item.emoji} ${item.name}</span>
+              <span class="text-[10px] font-bold text-purple-300">#${b.id + 1}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-black/60 overflow-hidden mb-1.5">
+              <div class="h-full ${barColor} transition-all duration-150" style="width: ${Math.min(100, b.progress)}%"></div>
+            </div>
+            <div class="text-[11px] font-extrabold ${
+              isBurnt ? 'text-rose-300' : isReady ? 'text-emerald-300' : 'text-amber-200'
+            }">${statusLabel}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTray() {
+      const trayList = document.getElementById('trayItems');
+      const estEl = document.getElementById('trayEstValue');
+      if (trayList) {
+        if (runtime.tray.length === 0) {
+          trayList.innerHTML = `<span class="text-xs text-purple-300/60 italic">Tray empty — click menu items or ready burners to load.</span>`;
+        } else {
+          trayList.innerHTML = runtime.tray.map((itemId, idx) => {
+            const m = MENU_ITEMS.find(x => x.id === itemId);
+            if (!m) return '';
+            return `
+              <button type="button" onclick="removeTrayItem(${idx})" title="Remove item" class="px-2.5 py-1.5 rounded-xl bg-purple-950/90 hover:bg-rose-950/70 border border-purple-400/40 hover:border-rose-400/60 text-xs font-bold text-white flex items-center gap-1.5 transition cursor-pointer">
+                <span>${m.emoji}</span>
+                <span>${m.name}</span>
+                <span class="text-rose-300 text-[10px]">✕</span>
+              </button>
+            `;
+          }).join('');
+        }
+      }
+      if (estEl) {
+        estEl.textContent = `$${evaluateTray().estValue.toFixed(2)}`;
+      }
+    }
+
+    function renderCustomers() {
+      const listEl = document.getElementById('customerList');
+      if (!listEl) return;
+
+      if (runtime.customers.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-6 rounded-2xl bg-[#0d061c]/70 border border-purple-500/25 text-center text-xs text-purple-300/75">
+            Next midnight regular walking up shortly...
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = runtime.customers.map(c => {
+        const pct = Math.max(0, Math.min(100, (c.patience / c.maxPatience) * 100));
+        const barColor = pct > 50 ? 'bg-emerald-400' : pct > 25 ? 'bg-amber-400' : 'bg-rose-500';
+        const isReadyMatch = runtime.tray.length > 0 && arraysMatchMultiset(runtime.tray, c.order.items);
+
+        const reqChips = c.order.items.map(itemId => {
+          const m = MENU_ITEMS.find(x => x.id === itemId);
+          if (!m) return '';
+          const onTray = runtime.tray.includes(itemId);
+          return `
+            <span class="px-2 py-1 rounded-lg text-[11px] font-bold border flex items-center gap-1 ${
+              onTray
+                ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200'
+                : 'bg-purple-950/80 border-purple-500/35 text-purple-100'
+            }">
+              <span>${m.emoji}</span>
+              <span>${m.name}</span>
+              <span class="text-[9px] opacity-80">(${m.tag})</span>
+            </span>
+          `;
+        }).join('');
+
+        return `
+          <div data-customer-card="${c.id}" class="customer-enter rounded-2xl bg-[#0c041a] border ${isReadyMatch ? 'border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.3)]' : 'border-purple-500/30'} p-3.5 transition-all">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-purple-950/90 border border-purple-400/35 flex items-center justify-center text-xl">
+                  ${c.avatar.emoji}
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-sm font-black text-white">${c.avatar.name}</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-900/60 text-purple-300">${c.avatar.vibe}</span>
+                  </div>
+                  <div class="text-xs font-extrabold text-cyan-300">
+                    Order (${c.order.items.length} ${c.order.items.length === 1 ? 'item' : 'items'})
+                  </div>
+                </div>
+              </div>
+
+              <button type="button" data-serve-id="${c.id}" class="serve-btn cursor-pointer px-3.5 py-2 rounded-xl font-black text-xs uppercase tracking-wider transition active:scale-95 ${
+                isReadyMatch
+                  ? 'bg-gradient-to-r from-emerald-500 to-cyan-400 text-slate-950 shadow-[0_0_16px_rgba(16,185,129,0.55)]'
+                  : 'bg-[#1d0e38] hover:bg-[#2b1452] border border-purple-400/40 text-purple-100'
+              }">
+                ${isReadyMatch ? '✨ Serve Now!' : 'Serve'}
+              </button>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 mb-2.5">
+              ${reqChips}
+            </div>
+
+            <div class="w-full h-2 rounded-full bg-black/60 overflow-hidden border border-purple-500/20">
+              <div data-patience-bar="${c.id}" class="h-full ${barColor} transition-all duration-150" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateCustomerPatienceBars() {
+      for (const c of runtime.customers) {
+        const bar = document.querySelector(`[data-patience-bar="${c.id}"]`);
+        if (!bar) continue;
+        const pct = Math.max(0, Math.min(100, (c.patience / c.maxPatience) * 100));
+        const barColor = pct > 50 ? 'bg-emerald-400' : pct > 25 ? 'bg-amber-400' : 'bg-rose-500';
+        bar.style.width = `${pct}%`;
+        bar.className = `h-full ${barColor} transition-all duration-150`;
+      }
+    }
+
+    // Modal Controls
+    function openTutorialModal() {
+      runtime.shiftPaused = true;
+      document.getElementById('tutorialModal')?.classList.remove('hidden');
+    }
+
+    function closeTutorialModal() {
+      document.getElementById('tutorialModal')?.classList.add('hidden');
+      lastFrameTime = 0;
+      runtime.shiftPaused = false;
+    }
+
+    function openUpgradeModal() {
+      runtime.shiftPaused = true;
+      renderUpgrades();
+      document.getElementById('upgradeModal')?.classList.remove('hidden');
+    }
+
+    function closeUpgradeModal() {
+      document.getElementById('upgradeModal')?.classList.add('hidden');
+      lastFrameTime = 0;
+      runtime.shiftPaused = false;
+    }
+
+    function getUpgradeCost(def, level) {
+      return def.baseCost + (level - 1) * def.stepCost;
+    }
+
+    function buyUpgrade(key) {
+      const def = UPGRADE_DEFS.find(u => u.key === key);
+      if (!def) return;
+      const curLevel = save.upgrades[key] || 1;
+      if (curLevel >= def.maxLevel) return;
+      const cost = getUpgradeCost(def, curLevel);
+      if (save.cash < cost) {
+        showToast('💸 Not enough cash for this upgrade!', 'text-rose-300');
+        return;
+      }
+      save.cash = +(save.cash - cost).toFixed(2);
+      save.upgrades[key] = curLevel + 1;
+      persistSave();
+      updateTopHud();
+      renderUpgrades();
+      renderBurners();
+      playTone(600, 'triangle', 0.14, 0.07, 900);
+      showToast(`⚡ Upgraded ${def.name}!`, 'text-emerald-300');
+    }
+
+    function renderUpgrades() {
+      const grid = document.getElementById('upgradeGrid');
+      if (!grid) return;
+      grid.innerHTML = UPGRADE_DEFS.map(def => {
+        const level = save.upgrades[def.key] || 1;
+        const maxed = level >= def.maxLevel;
+        const cost = getUpgradeCost(def, level);
+        const canAfford = !maxed && save.cash >= cost;
+        return `
+          <div class="p-3.5 rounded-2xl bg-[#0d061c] border border-purple-500/30 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs sm:text-sm font-black text-white">${def.icon} ${def.name} <span class="text-cyan-300 font-mono-tech">Lv.${level}/${def.maxLevel}</span></div>
+              <div class="text-[11px] text-purple-300/75">${def.desc}</div>
+            </div>
+            <button type="button" onclick="buyUpgrade('${def.key}')" ${maxed || !canAfford ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-black uppercase shrink-0 ${
+              maxed
+                ? 'bg-purple-950/60 text-purple-400 cursor-default'
+                : canAfford
+                ? 'bg-gradient-to-r from-emerald-500 to-cyan-400 text-slate-950 cursor-pointer'
+                : 'bg-purple-950/40 text-purple-400/50 cursor-not-allowed'
+            }">
+              ${maxed ? 'MAXED' : `$${cost.toFixed(0)}`}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openRecipeModal() {
+      runtime.shiftPaused = true;
+      const list = document.getElementById('recipeBookList');
+      if (list) {
+        list.innerHTML = MENU_ITEMS.map(item => `
+          <div class="p-3 rounded-2xl bg-[#0d061c] border border-purple-500/30 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">${item.emoji}</span>
+              <div>
+                <div class="text-xs font-black text-white">${item.name}</div>
+                <div class="text-[10px] text-purple-300/75">${item.tag} • Base $${item.price.toFixed(2)}</div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('recipeModal')?.classList.remove('hidden');
+    }
+
+    function closeRecipeModal() {
+      document.getElementById('recipeModal')?.classList.add('hidden');
+      lastFrameTime = 0;
+      runtime.shiftPaused = false;
+    }
+
+    function openDaySummaryModal() {
+      runtime.shiftPaused = true;
+      document.getElementById('summaryTitle').textContent = `DAY ${save.day} COMPLETE!`;
+      document.getElementById('sumServed').textContent = `${runtime.shiftServed}`;
+      document.getElementById('sumEarned').textContent = `$${runtime.shiftEarned.toFixed(2)}`;
+      document.getElementById('sumRep').textContent = `${save.reputation.toFixed(1)} ⭐`;
+      document.getElementById('daySummaryModal')?.classList.remove('hidden');
+    }
+
+    function closeSummaryAndUpgrade() {
+      document.getElementById('daySummaryModal')?.classList.add('hidden');
+      save.day += 1;
+      runtime.shiftTimeLeft = runtime.shiftDuration;
+      runtime.shiftServed = 0;
+      runtime.shiftEarned = 0;
+      runtime.customers = [];
+      runtime.tray = [];
+      persistSave();
+      updateTopHud();
+      openUpgradeModal();
+    }
+
+    function startNextDay() {
+      document.getElementById('daySummaryModal')?.classList.add('hidden');
+      save.day += 1;
+      runtime.shiftTimeLeft = runtime.shiftDuration;
+      runtime.shiftServed = 0;
+      runtime.shiftEarned = 0;
+      runtime.spawnTimer = 1.0;
+      runtime.customers = [];
+      runtime.tray = [];
+      persistSave();
+      updateTopHud();
+      renderTray();
+      spawnCustomer();
+      lastFrameTime = 0;
+      runtime.shiftPaused = false;
+    }
+
+    function resetSaveData() {
+      save = defaultSave();
+      persistSave();
+      runtime.shiftTimeLeft = runtime.shiftDuration;
+      runtime.shiftServed = 0;
+      runtime.shiftEarned = 0;
+      runtime.customers = [];
+      runtime.tray = [];
+      updateDifficultyButtons();
+      updateTopHud();
+      renderBurners();
+      renderTray();
+      renderUpgrades();
+      spawnCustomer();
+      showToast('🔄 Save data reset to Day 1 (Easy).', 'text-cyan-300');
+    }
+
+    let lastFrameTime = 0;
+
+    function gameLoop(timestamp) {
+      if (!lastFrameTime) lastFrameTime = timestamp;
+      const rawDt = (timestamp - lastFrameTime) / 1000;
+      lastFrameTime = timestamp;
+      const dt = Math.max(0, Math.min(rawDt, 0.05));
+
+      if (!runtime.shiftPaused) {
+        runtime.shiftTimeLeft = Math.max(0, runtime.shiftTimeLeft - dt);
+        updateTopHud();
+
+        if (runtime.shiftTimeLeft <= 0) {
+          openDaySummaryModal();
+          requestAnimationFrame(gameLoop);
+          return;
+        }
+
+        const diff = DIFFICULTIES[save.difficulty] || DIFFICULTIES.easy;
+
+        runtime.spawnTimer -= dt;
+        if (runtime.spawnTimer <= 0 && runtime.customers.length < diff.maxCustomers) {
+          spawnCustomer();
+          runtime.spawnTimer = diff.spawnInterval;
+        }
+
+        let burnersChanged = false;
+        const cookMult = 1 + (save.upgrades.burnerSpeed - 1) * 0.22;
+        const burnGrace = diff.burnGrace;
+        for (const b of runtime.burners) {
+          if (b.state === 'cooking' && b.item) {
+            const itemObj = MENU_ITEMS.find(m => m.id === b.item);
+            const cookDuration = Math.max(1.4, (itemObj ? itemObj.cookTime : 3.2) / cookMult);
+            b.progress += (dt / cookDuration) * 100;
+            burnersChanged = true;
+            if (b.progress >= 100) {
+              b.progress = 100;
+              b.state = 'ready';
+              playTone(660, 'triangle', 0.12, 0.06, 880);
+            }
+          } else if (b.state === 'ready') {
+            b.progress += (dt / burnGrace) * 100;
+            burnersChanged = true;
+            if (b.progress >= 100) {
+              b.progress = 100;
+              b.state = 'burnt';
+              playTone(140, 'sawtooth', 0.16, 0.07);
+            }
+          }
+        }
+        if (burnersChanged) {
+          renderBurners();
+        }
+
+        let customerListChanged = false;
+        for (let i = runtime.customers.length - 1; i >= 0; i--) {
+          const c = runtime.customers[i];
+          c.patience -= dt;
+          if (c.patience <= 0) {
+            showToast(`😠 ${c.avatar.name} left hungry!`, 'text-rose-300');
+            playTone(165, 'sawtooth', 0.2, 0.08, 120);
+            save.reputation = Math.max(1.0, +(save.reputation - 0.15).toFixed(2));
+            persistSave();
+            runtime.customers.splice(i, 1);
+            customerListChanged = true;
+          }
+        }
+        if (customerListChanged) {
+          renderCustomers();
+        } else if (runtime.customers.length > 0) {
+          updateCustomerPatienceBars();
+        }
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      const customerListEl = document.getElementById('customerList');
+      if (customerListEl) {
+        customerListEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-serve-id]');
+          if (btn) {
+            e.preventDefault();
+            e.stopPropagation();
+            serveCustomer(btn.getAttribute('data-serve-id'), btn);
+          }
+        });
+      }
+
+      updateDifficultyButtons();
+      updateTopHud();
+      renderMenuGrid();
+      renderBurners();
+      renderTray();
+      spawnCustomer();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
