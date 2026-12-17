@@ -800,12 +800,30 @@
       renderCustomers();
     }
 
-    function clearTray() {
-      if (runtime.tray.length === 0) return;
-      runtime.tray = [];
-      playTone(260, 'sine', 0.1, 0.05, 190);
-      renderTray();
-      renderCustomers();
+    function renderTray() {
+      const trayEl = document.getElementById('trayItems');
+      const estEl = document.getElementById('trayEstValue');
+      if (estEl) {
+        estEl.textContent = `$${evaluateTray().estValue.toFixed(2)}`;
+      }
+      if (!trayEl) return;
+
+      if (runtime.tray.length === 0) {
+        trayEl.innerHTML = `<span class="text-xs text-purple-300/60 italic">Tray is empty — click a menu item or ready burner to load it.</span>`;
+        return;
+      }
+
+      trayEl.innerHTML = runtime.tray.map((itemId, idx) => {
+        const m = MENU_ITEMS.find(x => x.id === itemId);
+        if (!m) return '';
+        return `
+          <button type="button" onclick="removeTrayItem(${idx})" title="Click to remove" class="px-2.5 py-1.5 rounded-xl bg-purple-950/90 hover:bg-rose-950/80 border border-cyan-400/40 hover:border-rose-400/60 text-xs font-bold text-white flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
+            <span>${m.emoji}</span>
+            <span>${m.name}</span>
+            <span class="text-rose-300 text-[10px]">✕</span>
+          </button>
+        `;
+      }).join('');
     }
 
     function arraysMatchMultiset(a, b) {
@@ -1214,6 +1232,53 @@
 
     function resetSaveData() {
       save = defaultSave();
+      persistSave();
+      runtime.shiftTimeLeft = runtime.shiftDuration;
+      runtime.shiftServed = 0;
+      runtime.shiftEarned = 0;
+      runtime.spawnTimer = 1.0;
+      runtime.customers = [];
+      runtime.tray = [];
+      for (const b of runtime.burners) {
+        b.item = null;
+        b.progress = 0;
+        b.state = 'empty';
+      }
+      updateDifficultyButtons();
+      updateTopHud();
+      renderBurners();
+      renderTray();
+      renderCustomers();
+      closeUpgradeModal();
+      spawnCustomer();
+      showToast('🔄 Save data reset!', 'text-amber-300');
+    }
+
+    let lastFrameTime = 0;
+    function gameLoop(timestamp) {
+      if (!lastFrameTime) lastFrameTime = timestamp;
+      const dt = Math.min(0.1, (timestamp - lastFrameTime) / 1000);
+      lastFrameTime = timestamp;
+
+      if (!runtime.shiftPaused) {
+        runtime.shiftTimeLeft -= dt;
+        if (runtime.shiftTimeLeft <= 0) {
+          runtime.shiftTimeLeft = 0;
+          updateTopHud();
+          openDaySummaryModal();
+          requestAnimationFrame(gameLoop);
+          return;
+        }
+        updateTopHud();
+
+        const diff = DIFFICULTIES[save.difficulty] || DIFFICULTIES.easy;
+
+        runtime.spawnTimer -= dt;
+        if (runtime.spawnTimer <= 0 && runtime.customers.length < diff.maxCustomers) {
+          spawnCustomer();
+          runtime.spawnTimer = diff.spawnInterval;
+        }
+
         let burnersStateChanged = false;
         let burnersProgressChanged = false;
         const cookMult = 1 + (save.upgrades.burnerSpeed - 1) * 0.22;
@@ -1245,42 +1310,6 @@
           renderBurners();
         } else if (burnersProgressChanged) {
           updateBurnerProgressBars();
-        }
-
-        const diff = DIFFICULTIES[save.difficulty] || DIFFICULTIES.easy;
-
-        runtime.spawnTimer -= dt;
-        if (runtime.spawnTimer <= 0 && runtime.customers.length < diff.maxCustomers) {
-          spawnCustomer();
-          runtime.spawnTimer = diff.spawnInterval;
-        }
-
-        let burnersChanged = false;
-        const cookMult = 1 + (save.upgrades.burnerSpeed - 1) * 0.22;
-        const burnGrace = 4.0;
-        for (const b of runtime.burners) {
-          if (b.state === 'cooking' && b.item) {
-            const itemObj = MENU_ITEMS.find(m => m.id === b.item);
-            const cookDuration = Math.max(1.4, (itemObj ? itemObj.cookTime : 3.2) / cookMult);
-            b.progress += (dt / cookDuration) * 100;
-            burnersChanged = true;
-            if (b.progress >= 100) {
-              b.progress = 0;
-              b.state = 'ready';
-              playTone(660, 'triangle', 0.12, 0.06, 880);
-            }
-          } else if (b.state === 'ready') {
-            b.progress += (dt / burnGrace) * 100;
-            burnersChanged = true;
-            if (b.progress >= 100) {
-              b.progress = 100;
-              b.state = 'burnt';
-              playTone(140, 'sawtooth', 0.16, 0.07);
-            }
-          }
-        }
-        if (burnersChanged) {
-          renderBurners();
         }
 
         let customerListChanged = false;
